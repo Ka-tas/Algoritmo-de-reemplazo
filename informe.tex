@@ -1,0 +1,1012 @@
+% ============================================================
+%  INFORME: Simulador de Reemplazo de Páginas
+%  Sistemas Operativos — UNSAAC
+%  Compilar: pdflatex informe.tex  (dos veces para TOC)
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+
+% --- Idioma y codificación ---
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% --- Márgenes ---
+\usepackage{geometry}
+\geometry{a4paper, left=2.5cm, right=2.5cm, top=2.8cm, bottom=2.8cm}
+
+% --- Gráficos y figuras ---
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+
+% --- Tablas ---
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{colortbl}
+
+% --- Código fuente ---
+\usepackage{listings}
+\usepackage{xcolor}
+
+% --- Matemáticas ---
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% --- Listas ---
+\usepackage{enumitem}
+
+% --- Cajas de color ---
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+% --- Encabezados y pies ---
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+
+% --- Hipervínculos ---
+\usepackage{hyperref}
+
+% --- Tikz para diagramas ---
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+
+% ============================================================
+%  COLORES
+% ============================================================
+\definecolor{cblue}{RGB}{49,130,206}
+\definecolor{cgreen}{RGB}{39,103,73}
+\definecolor{cred}{RGB}{197,48,48}
+\definecolor{corange}{RGB}{151,90,22}
+\definecolor{cpurple}{RGB}{107,70,193}
+\definecolor{cgray}{RGB}{74,85,104}
+\definecolor{clight}{RGB}{247,250,252}
+\definecolor{cborder}{RGB}{226,232,240}
+\definecolor{c0bg}{RGB}{226,232,240}
+\definecolor{c1bg}{RGB}{254,235,200}
+\definecolor{c2bg}{RGB}{190,227,248}
+\definecolor{c3bg}{RGB}{254,215,215}
+\definecolor{codebg}{RGB}{242,242,242}
+
+% ============================================================
+%  ESTILO DE CÓDIGO
+% ============================================================
+\lstdefinestyle{cstyle}{
+  language=C++,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  commentstyle=\color{cgreen}\itshape,
+  keywordstyle=\color{cblue}\bfseries,
+  stringstyle=\color{cred},
+  numberstyle=\tiny\color{cgray},
+  numbers=left, stepnumber=1, numbersep=5pt,
+  breaklines=true, frame=single, rulecolor=\color{cborder},
+  captionpos=b, tabsize=2,
+  showstringspaces=false,
+  morekeywords={vector,deque,list,unordered_map,string,Result,Pages,BitState,FrameState}
+}
+\lstdefinestyle{bashstyle}{
+  basicstyle=\ttfamily\footnotesize\color{white},
+  backgroundcolor=\color{black!88},
+  breaklines=true, frame=none,
+  captionpos=b
+}
+\lstset{style=cstyle}
+
+% ============================================================
+%  CAJAS PERSONALIZADAS
+% ============================================================
+\newtcolorbox{definbox}[2][]{
+  colback=clight, colframe=cblue, coltitle=white,
+  fonttitle=\bfseries\small, title=#2, #1,
+  arc=4pt, boxrule=1pt
+}
+\newtcolorbox{alertbox}[2][]{
+  colback=c3bg!40, colframe=cred, coltitle=white,
+  fonttitle=\bfseries\small, title=#2, #1,
+  arc=4pt, boxrule=1pt
+}
+\newtcolorbox{infobox}[2][]{
+  colback=c2bg!40, colframe=cblue!70, coltitle=white,
+  fonttitle=\bfseries\small, title=#2, #1,
+  arc=4pt, boxrule=1pt
+}
+
+% ============================================================
+%  ENCABEZADOS Y PIES DE PÁGINA
+% ============================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Simulador de Reemplazo de Páginas}}
+\fancyhead[R]{\small\textit{Sistemas Operativos}}
+\fancyfoot[C]{\small Página \thepage\ de \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ============================================================
+%  METADATOS PDF
+% ============================================================
+\hypersetup{
+  colorlinks=true,
+  linkcolor=cblue,
+  urlcolor=cblue,
+  citecolor=cgreen,
+  pdftitle={Simulador de Reemplazo de Páginas},
+  pdfsubject={Sistemas Operativos — Gestión de Memoria Virtual},
+  pdfkeywords={page replacement, FIFO, LRU, NRU, clock, sistemas operativos}
+}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+% ============================================================
+%  PORTADA
+% ============================================================
+\thispagestyle{empty}
+\begin{center}
+
+  {\bfseries\LARGE UNIVERSIDAD NACIONAL DE SAN}\\[0.3cm]
+  {\bfseries\LARGE ANTONIO ABAD DEL CUSCO}\\[0.8cm]
+
+  {\bfseries\large FACULTAD DE INGENIERÍA ELÉCTRICA,}\\
+  {\bfseries\large ELECTRÓNICA, INFORMÁTICA Y MECÁNICA}\\[0.5cm]
+  {\bfseries\normalsize ESCUELA PROFESIONAL DE INGENIERÍA}\\
+  {\bfseries\normalsize INFORMÁTICA Y DE SISTEMAS}\\[1.2cm]
+
+  % Logo institucional — colocar escudo.png en la misma carpeta que informe.tex
+  \IfFileExists{escudo.png}{%
+    \includegraphics[width=0.32\textwidth]{escudo.png}\\[1.0cm]
+  }{%
+    \vspace{1.5cm}
+    \fbox{\begin{minipage}{4cm}\vspace{1.5cm}\centering
+      \small\textit{[escudo.png]}\vspace{1.5cm}
+    \end{minipage}}\\[1.0cm]
+  }
+
+  \rule{\textwidth}{0.6pt}\\[0.3cm]
+  {\bfseries\Large Algoritmos de Reemplazo de Páginas}\\[0.1cm]
+  {\large --- Simulador Interactivo ---}\\[0.2cm]
+  \rule{\textwidth}{0.6pt}\\[1.5cm]
+
+  \begin{tabular}{ll}
+    \textbf{ASIGNATURA} & : SISTEMAS OPERATIVOS \\[5pt]
+    \textbf{DOCENTE}    & : PILLCO QUISPE JOSE MAURO \\[5pt]
+    \textbf{ALUMNO}     & : SOTA ESCALANTE BARUC \\[5pt]
+    \textbf{CÓDIGO}     & : 230973 \\
+  \end{tabular}
+
+  \vfill
+  {\bfseries PERÚ}\\[0.2cm]
+  \rule{0.25\textwidth}{0.4pt}\quad\the\year\quad\rule{0.25\textwidth}{0.4pt}
+
+\end{center}
+
+\newpage
+
+% ============================================================
+%  RESUMEN
+% ============================================================
+\begin{abstract}
+\noindent
+Este informe documenta el diseño, implementación y análisis de un simulador
+de algoritmos de reemplazo de páginas aplicado al estudio de la gestión de
+memoria virtual en Sistemas Operativos. Se implementaron ocho algoritmos
+clásicos: \textbf{FIFO}, \textbf{Óptimo}, \textbf{LRU}, \textbf{MFU},
+\textbf{LFU}, \textbf{Reloj (Clock)}, \textbf{Segunda Oportunidad} y
+\textbf{NRU} (con bits R y M). El simulador genera una salida de consola en
+ASCII puro y una interfaz web interactiva en HTML5/JavaScript que visualiza el
+estado de los marcos en cada paso, los bits de referencia y modificación, la
+posición de la manecilla del reloj, las clases NRU y las métricas de rendimiento
+(fallos, aciertos, llamadas al sistema, tiempo de ejecución). Se incluyen además
+fichas detalladas de los conceptos de Sistemas Operativos involucrados: fallos de
+página, llamadas al sistema (system calls), interrupciones de temporizador, tabla
+de páginas, TLB y bits de estado de la MMU.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introducción}
+% ============================================================
+
+La gestión de la memoria es uno de los subsistemas más críticos de un Sistema
+Operativo. Cuando la memoria física RAM disponible es menor que la suma de la
+memoria virtual de todos los procesos activos, el SO debe decidir qué páginas
+mantener en RAM y cuáles mover al disco (swap). Esta decisión la toma el
+\textbf{algoritmo de reemplazo de páginas}.
+
+La calidad de esta decisión tiene consecuencias directas sobre el rendimiento
+del sistema: una mala elección genera un fenómeno conocido como
+\textbf{thrashing}, donde el procesador dedica más tiempo a resolver fallos de
+página que a ejecutar código útil.
+
+\begin{definbox}{Objetivo del simulador}
+Visualizar y comparar el comportamiento de ocho algoritmos de reemplazo de
+páginas ante una cadena de referencias dada, mostrando en cada paso el estado
+de los marcos, los bits de estado de la MMU y las métricas de rendimiento.
+\end{definbox}
+
+El simulador fue desarrollado en dos capas:
+\begin{itemize}[leftmargin=1.5cm]
+  \item \textbf{Backend C++17}: lógica de simulación y salida de consola ASCII
+        pura (sin caracteres Unicode que puedan corromperse en terminales Windows).
+  \item \textbf{Frontend HTML5/JavaScript}: interfaz interactiva con formulario
+        de entrada, tablas de evolución con código de colores, métricas y
+        sección educativa de conceptos de SO.
+\end{itemize}
+
+% ============================================================
+\section{Marco Teórico}
+% ============================================================
+
+\subsection{Memoria Virtual}
+
+La \textbf{memoria virtual} es una abstracción que permite a cada proceso creer
+que dispone de un espacio de direcciones contiguo y privado, independientemente
+de la memoria física disponible. La \textbf{MMU} (Memory Management Unit)
+traduce direcciones virtuales a físicas usando la \textbf{tabla de páginas}.
+
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, minimum width=3cm, minimum height=0.8cm,
+              text centered, font=\small},
+  arr/.style={-Stealth, thick, color=cblue}
+]
+  \node[box, fill=c2bg!50] (proc) {Proceso (dir.\ virtual)};
+  \node[box, fill=c1bg!50, right=1.2cm of proc] (mmu)  {MMU / TLB};
+  \node[box, fill=c0bg!50, right=1.2cm of mmu]  (ram)  {RAM (marcos)};
+  \node[box, fill=c3bg!50, below=0.7cm of ram]  (swap) {Swap (disco)};
+
+  \draw[arr] (proc) -- (mmu) node[midway, above, font=\tiny] {dir.\ virtual};
+  \draw[arr] (mmu)  -- (ram) node[midway, above, font=\tiny] {dir.\ física};
+  \draw[arr] (ram)  -- (swap) node[midway, right, font=\tiny] {expulsión};
+  \draw[arr] (swap) -- (ram) node[midway, left,  font=\tiny] {carga};
+  \node[below=0.15cm of mmu, font=\tiny\itshape, color=cgray] {Page Fault $\rightarrow$ SO};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Tabla de Páginas y TLB}
+
+La \textbf{tabla de páginas} es una estructura de datos mantenida por el SO
+que registra, para cada página virtual, el marco físico donde se encuentra y
+su estado. Cada entrada (PTE --- \textit{Page Table Entry}) contiene:
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+  \hline
+  \textbf{Marco (PFN)} & \textbf{Presente} & \textbf{R (Referenced)}
+    & \textbf{M (Modified)} & \textbf{Permisos} \\
+  \hline
+  20 bits & 1 bit & 1 bit & 1 bit & 3 bits \\
+  \hline
+\end{tabular}
+\end{center}
+
+La \textbf{TLB} (Translation Lookaside Buffer) es una caché asociativa dentro
+del procesador que almacena las traducciones más recientes. Un \textit{TLB hit}
+evita consultar la tabla de páginas en RAM, reduciendo la latencia de
+traducción de $\sim$100 ciclos a 1 ciclo.
+
+\subsection{Bits R y M de la MMU}
+
+\begin{center}
+\begin{tabular}{cll}
+  \toprule
+  \textbf{Bit} & \textbf{Nombre} & \textbf{Comportamiento} \\
+  \midrule
+  \textbf{R} & Referenced
+    & La MMU lo pone a 1 en cualquier acceso (lectura o escritura) \\
+  \textbf{M} & Modified (Dirty)
+    & La MMU lo pone a 1 solo en escrituras \\
+  \midrule
+  \multicolumn{2}{l}{Lectura}
+    & $R \leftarrow 1$, $M$ sin cambio
+      \quad$\Rightarrow$ display: \texttt{(1/0)} \\
+  \multicolumn{2}{l}{Escritura}
+    & $R \leftarrow 1$, $M \leftarrow 1$
+      \quad\quad$\Rightarrow$ display: \texttt{(1/1)} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+El bit R es periódicamente reseteado por el SO mediante una
+\textbf{interrupción de temporizador} (timer interrupt). Esto permite
+distinguir páginas usadas \textit{recientemente} de las usadas hace mucho.
+Si $M=1$ al expulsar una página, el SO debe escribirla al disco antes de
+liberarla (\textit{write-back}), generando una llamada de E/S adicional.
+
+\subsection{Fallo de Página (Page Fault)}
+
+\begin{alertbox}{Definición --- Fallo de Página}
+Interrupción de hardware generada por la MMU cuando un proceso intenta acceder
+a una página virtual cuya entrada en la tabla de páginas indica
+\texttt{Presente = 0}. En x86 se maneja mediante la interrupción
+\texttt{INT 14}.
+\end{alertbox}
+
+La tasa de fallos de página es el indicador principal de eficiencia:
+
+\begin{equation}
+  \text{Tasa de fallos} = \frac{\text{Número de fallos}}{\text{Total de referencias}} \times 100\%
+\end{equation}
+\begin{equation}
+  \text{Tasa de aciertos} = 1 - \text{Tasa de fallos}
+\end{equation}
+
+% ============================================================
+\section{Llamadas al Sistema en Reemplazo de Páginas}
+% ============================================================
+
+Cuando ocurre un fallo de página, el control pasa del hardware al kernel a
+través de una cadena de llamadas al sistema y funciones internas:
+
+\begin{enumerate}[label=\textbf{Paso \arabic*.}, leftmargin=2.4cm]
+
+  \item \textbf{\texttt{do\_page\_fault()} --- Manejador de la excepción}\\
+    Punto de entrada del kernel ante un fallo (Linux:
+    \texttt{arch/x86/mm/fault.c}). Determina si el acceso es a una
+    dirección válida o inválida (envía \texttt{SIGSEGV} en ese caso).
+
+  \item \textbf{\texttt{handle\_pte\_fault()} --- Tipo de fallo}\\
+    Analiza la PTE: página en swap, página nueva (anónima o de archivo),
+    copia en escritura (CoW), etc. Llama a la función de carga apropiada.
+
+  \item \textbf{\texttt{swap\_readpage()} --- Lectura desde swap}\\
+    Invoca internamente \texttt{read()} sobre el dispositivo de swap.
+    Latencia: 1--10 ms en HDD, 0.1--1 ms en SSD.
+
+  \item \textbf{\texttt{alloc\_page()} --- Asignación de marco}\\
+    Si no hay marcos libres, se aplica el algoritmo de reemplazo para
+    seleccionar la \textit{víctima}. Si la víctima tiene $M=1$, se llama a
+    \texttt{write()} para persistirla en swap antes de liberarla.
+
+  \item \textbf{\texttt{set\_pte()} --- Actualizar tabla de páginas}\\
+    Registra el nuevo marco en la PTE correspondiente y establece
+    \texttt{Presente = 1}.
+
+  \item \textbf{\texttt{update\_mmu\_cache()} / \texttt{INVLPG} --- Invalidar TLB}\\
+    La instrucción \texttt{INVLPG} en x86 invalida la entrada en la TLB.
+    En sistemas multiprocesador se emite un \textit{TLB shootdown} (IPI a
+    todos los núcleos).
+
+  \item \textbf{Reanudación del proceso}\\
+    El kernel retorna al modo usuario y el proceso reintenta la instrucción
+    que causó el fallo, ahora con la página presente en RAM.
+
+\end{enumerate}
+
+\begin{infobox}{Otras system calls relevantes}
+\begin{itemize}[noitemsep]
+  \item \texttt{mmap(addr, len, prot, flags, fd, off)} --- Crea una región
+        virtual; páginas se cargan bajo demanda (\textit{demand paging}).
+  \item \texttt{munmap(addr, len)} --- Libera la región; si $M=1$ en páginas
+        de archivo, las escribe al disco.
+  \item \texttt{mprotect(addr, len, PROT\_*)} --- Cambia permisos en la tabla
+        de páginas. Usado en \textit{Copy-on-Write} y recolectores de basura.
+  \item \texttt{madvise(addr, len, MADV\_*)} --- Pistas al kernel:
+        \texttt{MADV\_SEQUENTIAL} activa prefetch, \texttt{MADV\_DONTNEED}
+        descarta páginas, \texttt{MADV\_WILLNEED} las precarga.
+  \item \texttt{brk(addr)} / \texttt{sbrk(n)} --- Extiende el heap. Cada
+        extensión genera page faults en el primer acceso.
+\end{itemize}
+\end{infobox}
+
+\subsection{Interrupciones de Temporizador y Bit R}
+
+El SO registra un manejador de interrupción periódica del reloj del sistema
+(en Linux: \texttt{timer\_interrupt()} cada 1--10 ms). Una de sus tareas es
+resetear el bit R a 0 en todas las páginas en memoria.
+
+\begin{center}
+\begin{tikzpicture}[
+  every node/.style={font=\small},
+  box/.style={draw, rounded corners=3pt, text centered,
+              minimum width=3.6cm, minimum height=0.7cm}
+]
+  \node[box, fill=c2bg!50]  (t0)  {Tiempo $t_0$: R=0 (reset)};
+  \node[box, fill=c1bg!50, right=0.7cm of t0]  (acc) {Proceso accede página};
+  \node[box, fill=c0bg!50, right=0.7cm of acc] (r1)  {MMU: R$\leftarrow$1};
+  \node[box, fill=c3bg!50, below=0.7cm of r1]  (int) {Timer Interrupt};
+  \node[box, fill=c2bg!50, left=0.7cm of int]  (r0)  {Kernel: R$\leftarrow$0};
+  \node[box, fill=c0bg!50, left=0.7cm of r0]   (nxt) {Siguiente ciclo};
+
+  \draw[-Stealth, cblue] (t0)  -- (acc);
+  \draw[-Stealth, cblue] (acc) -- (r1);
+  \draw[-Stealth, cblue] (r1)  -- (int);
+  \draw[-Stealth, cblue] (int) -- (r0);
+  \draw[-Stealth, cblue] (r0)  -- (nxt);
+  \draw[-Stealth, cblue, dashed] (nxt) -- ++(0,1.4) -| (t0);
+\end{tikzpicture}
+\end{center}
+
+En el simulador el reset ocurre cada $N=4$ referencias por defecto
+(configurable), indicado con \textbf{RST} en la tabla de evolución.
+
+% ============================================================
+\section{Algoritmos de Reemplazo de Páginas}
+% ============================================================
+
+\subsection{FIFO --- First In, First Out}
+
+\begin{definbox}{Principio}
+Reemplaza la página que lleva \textbf{más tiempo} en memoria. Mantiene una
+cola FIFO: la nueva página se inserta al final; al reemplazar, se elimina la
+del frente (la más antigua).
+\end{definbox}
+
+\noindent\textbf{Estructura de datos:} Cola FIFO (\texttt{std::deque}).\\
+\textbf{Complejidad:} $O(1)$ por referencia.\\
+\textbf{Desventaja:} Puede sufrir la \textbf{anomalía de Bélády}: añadir más
+marcos puede aumentar el número de fallos.
+
+\subsection{Óptimo (OPT / MIN)}
+
+\begin{definbox}{Principio}
+Reemplaza la página cuyo \textbf{próximo uso} ocurrirá más tarde en el futuro
+(o que nunca volverá a usarse). Requiere conocimiento previo de la cadena.
+\end{definbox}
+
+\noindent\textbf{Uso:} Sirve como \textit{cota inferior teórica} --- ningún
+algoritmo real puede superar a OPT. Se usa para evaluar la eficiencia relativa
+de otros algoritmos.
+
+\subsection{LRU --- Least Recently Used}
+
+\begin{definbox}{Principio}
+Reemplaza la página \textbf{menos recientemente usada}. Asume que el
+comportamiento pasado predice el futuro (principio de localidad temporal).
+\end{definbox}
+
+\noindent\textbf{Implementación:} Lista doblemente enlazada + mapa hash
+(\texttt{std::list} + \texttt{std::unordered\_map}), garantizando $O(1)$.
+
+\subsection{MFU --- Most Frequently Used}
+
+\begin{definbox}{Principio}
+Reemplaza la página \textbf{más frecuentemente usada}. Heurística
+contraintuitiva: asume que las páginas más accedidas ya terminaron su ciclo
+útil.
+\end{definbox}
+
+\subsection{LFU --- Least Frequently Used}
+
+\begin{definbox}{Principio}
+Reemplaza la página \textbf{menos frecuentemente usada}. Penaliza páginas
+raramente accedidas bajo la hipótesis de que no serán necesarias en el futuro.
+\end{definbox}
+
+\subsection{Reloj (Clock)}
+
+\begin{definbox}{Principio}
+Variante circular de FIFO con bit de referencia \textbf{[b]}. Una
+\textit{manecilla} recorre los marcos en círculo. Al reemplazar: si $b=1$,
+limpia $b \leftarrow 0$ y avanza; si $b=0$, reemplaza esa página.
+\end{definbox}
+
+\noindent\textbf{Visualización:} La fila \texttt{Reloj (siguiente)} muestra
+el marco al que apuntará la manecilla en el siguiente ciclo, usando
+$\blacktriangleright M[k]$.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+  \foreach \i/\lbl/\bit in {0/{M[0]}/1, 1/{M[1]}/0, 2/{M[2]}/1, 3/{M[3]}/1} {
+    \pgfmathsetmacro\angle{90 - \i * 90}
+    \pgfmathsetmacro\x{2*cos(\angle)}
+    \pgfmathsetmacro\y{2*sin(\angle)}
+    \node[draw, circle, minimum size=1.1cm, fill=c2bg!40,
+          label={\angle:\tiny\texttt{b=\bit}}]
+      at (\x,\y) {\footnotesize\texttt{\lbl}};
+  }
+  \pgfmathsetmacro\hx{2*cos(0)}
+  \pgfmathsetmacro\hy{2*sin(0)}
+  \draw[-Stealth, cred, very thick] (0,0) -- (\hx-0.55,\hy)
+    node[right, cred, font=\tiny\bfseries] {$\blacktriangleright$ manecilla};
+  \node[circle, fill=cred!20, draw=cred, inner sep=2pt, font=\tiny]
+    at (0,0) {SO};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Segunda Oportunidad}
+
+\begin{definbox}{Principio}
+FIFO mejorado: al inspeccionar la página más antigua, si $R=1$, se
+\textit{perdona}: se limpia $R \leftarrow 0$ y se mueve al final de la cola.
+Solo se reemplaza si $R=0$.
+\end{definbox}
+
+\noindent\textbf{Diferencia con Reloj:} Segunda Oportunidad mueve físicamente
+la página al final de la cola; Reloj solo avanza el puntero, siendo más
+eficiente.
+
+\subsection{NRU --- Not Recently Used}
+
+\begin{definbox}{Principio}
+Clasifica las páginas en 4 clases según los bits R y M, y reemplaza una
+página de la \textbf{clase más baja}. En caso de empate usa FIFO.
+\end{definbox}
+
+\begin{center}
+\begin{tabular}{ccll}
+  \toprule
+  \textbf{Clase} & \textbf{(R/M)} & \textbf{Significado}
+    & \textbf{Prioridad de reemplazo} \\
+  \midrule
+  \rowcolor{c0bg!40} C0 & (0/0) & No usada, limpia
+    & 1\textsuperscript{a} (mejor víctima) \\
+  \rowcolor{c1bg!40} C1 & (0/1) & No usada, sucia  & 2\textsuperscript{a} \\
+  \rowcolor{c2bg!40} C2 & (1/0) & Usada, limpia    & 3\textsuperscript{a} \\
+  \rowcolor{c3bg!40} C3 & (1/1) & Usada, sucia
+    & 4\textsuperscript{a} (peor víctima) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Lectura:} $R \leftarrow 1$, $M$ sin cambio
+$\Rightarrow$ \texttt{(1/0)} o \texttt{(1/1)}.\\
+\textbf{Escritura:} $R \leftarrow 1$, $M \leftarrow 1$
+$\Rightarrow$ \texttt{(1/1)}.\\
+\textbf{Reset de R:} cada $N=4$ referencias por defecto (interrupción de
+temporizador simulada).
+
+% ============================================================
+\section{Implementación del Simulador}
+% ============================================================
+
+\subsection{Arquitectura}
+
+\begin{center}
+\begin{tikzpicture}[
+  comp/.style={draw, rounded corners=4pt, minimum width=3.8cm,
+               minimum height=1cm, text centered, font=\small, fill=clight},
+  arr/.style={-Stealth, thick, color=cgray}
+]
+  \node[comp, fill=c2bg!40] (input)
+    {\textbf{Entrada}\\\tiny cadena, marcos, accesos R/W, reset};
+  \node[comp, fill=c1bg!40, right=1cm of input] (core)
+    {\textbf{Núcleo C++}\\\tiny 8 algoritmos};
+  \node[comp, fill=c0bg!40, right=1cm of core] (out)
+    {\textbf{Salida}\\\tiny consola ASCII + HTML};
+  \node[comp, fill=c3bg!40, below=0.7cm of out] (html)
+    {\textbf{simulador.html}\\\tiny JS standalone};
+
+  \draw[arr] (input) -- (core);
+  \draw[arr] (core)  -- (out);
+  \draw[arr] (out)   -- ++(0,-0.45) -|  (html)
+    node[midway, above, font=\tiny] {abre navegador};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Estructura de datos central}
+
+\begin{lstlisting}[caption={Estructura Result --- historial completo de la simulación}]
+struct BitState { int R = 0, M = 0; };  // Bits MMU por marco
+
+struct Result {
+    std::string algo_name;
+    int page_faults = 0, hits = 0;
+    std::vector<FrameState>            table_history; // marcos en cada paso
+    std::vector<bool>                  fault_history; // F/H por referencia
+    std::vector<std::vector<BitState>> bits_history;  // bits R/M por marco
+    std::vector<int>                   hand_history;  // posicion manecilla
+    double time_ms  = 0.0;
+    bool   has_bits = false;  // algoritmo usa bits de referencia
+    bool   has_hand = false;  // algoritmo usa manecilla/puntero
+    bool   is_nru   = false;  // mostrar (R/M) vs [b]
+};
+\end{lstlisting}
+
+\subsection{Fragmento NRU --- reset periódico del bit R}
+
+\begin{lstlisting}[caption={NRU: reset del bit R simulando interrupción de temporizador}]
+// Periodic reset of R bits (simulates timer interrupt)
+if (ref_cnt > 0 && ref_cnt % reset_period == 0)
+    for (int k = 0; k < num_frames; k++) R[k] = 0;
+ref_cnt++;
+
+// Evict from lowest NRU class (FIFO tiebreak within class)
+int vi = -1;
+for (int cls = 0; cls <= 3 && vi == -1; cls++) {
+    int tr = (cls >= 2) ? 1 : 0;
+    int tm = (cls == 1 || cls == 3) ? 1 : 0;
+    for (int a : arrival)
+        if (R[a] == tr && M[a] == tm) { vi = a; break; }
+}
+// Si M=1 en la victima -> write-back al disco (syscall write())
+frames[vi] = page;  R[vi] = 1;  M[vi] = is_write ? 1 : 0;
+\end{lstlisting}
+
+\subsection{Compilación y ejecución}
+
+\begin{lstlisting}[style=bashstyle, caption={Compilación del simulador C++}]
+g++ -O2 -std=c++17 -o simulator.exe simulator.cpp
+simulator.exe
+\end{lstlisting}
+
+La interfaz web no requiere servidor: abrir \texttt{simulador.html}
+directamente en cualquier navegador moderno.
+
+% ============================================================
+\section{Resultados Experimentales}
+% ============================================================
+
+Los resultados se obtuvieron con la cadena de referencias clásica del
+capítulo de memoria virtual de Tanenbaum, usando 3 marcos:
+
+\begin{center}
+\begin{tcolorbox}[colback=clight, colframe=cborder, arc=4pt,
+                  width=0.88\textwidth]
+  \centering\small
+  \textbf{Cadena:} \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1}
+  \quad(19 referencias)\\[4pt]
+  \textbf{Marcos:} 3 \quad
+  \textbf{Accesos:} todos lectura (R) \quad
+  \textbf{Reset NRU:} cada 4 referencias
+\end{tcolorbox}
+\end{center}
+
+% ----------------------------------------------------------
+\subsection{Interfaz HTML --- Formulario de entrada}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap01_formulario.png}
+  \caption{Interfaz principal del simulador: formulario de entrada de
+           parámetros (cadena de referencias, número de marcos, tipos de
+           acceso R/W y período de reset del bit R).}
+  \label{fig:cap01}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Resultado --- FIFO}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap02_fifo.png}
+  \caption{Simulación FIFO: evolución de marcos, fallos (F) y aciertos (H),
+           métricas de rendimiento y tiempo de ejecución.}
+  \label{fig:cap02fifo}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Resultado --- Óptimo (OPT)}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap02_optimo.png}
+  \caption{Simulación Óptimo: cota inferior teórica de fallos. Cada decisión
+           de reemplazo selecciona la página con el próximo uso más lejano.}
+  \label{fig:cap02opt}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Resultado --- LRU}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap02_LRU.png}
+  \caption{Simulación LRU: la página menos recientemente usada es reemplazada
+           en cada fallo. Implementado con lista de orden de uso reciente.}
+  \label{fig:cap02lru}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Resultado --- MFU}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap02_MFU.png}
+  \caption{Simulación MFU: reemplaza la página más frecuentemente usada,
+           asumiendo que páginas muy referenciadas ya completaron su ciclo útil.}
+  \label{fig:cap02mfu}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Resultado --- LFU}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap02_LFU.png}
+  \caption{Simulación LFU: reemplaza la página menos frecuentemente usada,
+           penalizando páginas raramente accedidas.}
+  \label{fig:cap02lfu}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Resultado --- NRU (bits R/M)}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap03_nru.png}
+  \caption{Simulación NRU: bits \texttt{(R/M)} por marco, badges de clase
+           C0--C3, fila \texttt{RST} indicando el reset periódico del bit R
+           (interrupción de temporizador) y métricas.}
+  \label{fig:cap03}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Resultado --- Reloj (Clock)}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap04_reloj.png}
+  \caption{Simulación Reloj: bits de referencia \texttt{[b]} y fila
+           \texttt{Reloj (siguiente)} al pie de la tabla, mostrando la
+           posición de la manecilla $\blacktriangleright M[k]$ en cada paso.}
+  \label{fig:cap04}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Resultado --- Segunda Oportunidad}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap05_segunda.png}
+  \caption{Simulación Segunda Oportunidad: bits R y posición del frente de
+           cola. Cuando $R=1$, la página recibe una segunda oportunidad y es
+           movida al final de la cola con $R \leftarrow 0$.}
+  \label{fig:cap05}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Salida de Consola --- Simulador C++}
+% ----------------------------------------------------------
+
+% ══════════════════════════════════════════════════════════════
+%  CAPTURA 6 — FALTANTE
+%  INSTRUCCIONES:
+%    1. Abra una terminal en la carpeta page_replacement/
+%    2. Ejecute:  simulator.exe
+%    3. Ingrese cadena: 7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1
+%       Marcos: 3 | Accesos: Enter (todo R) | Reset: 4
+%    4. Seleccione opción 8 (NRU) para ver los bits (R/M)
+%    5. Tome captura de la consola completa (fila Acceso + tabla + métricas)
+%    6. Guardar como: capturas/cap06_consola.png
+%    7. Reemplazar el \fbox de abajo con:
+%         \includegraphics[width=1.0\textwidth]{capturas/cap06_consola.png}
+% ══════════════════════════════════════════════════════════════
+\begin{figure}[H]
+  \centering
+  \fbox{\begin{minipage}{0.95\textwidth}
+    \vspace{2.8cm}
+    \begin{center}
+      \textcolor{gray}{\textit{[CAPTURA 6 --- PENDIENTE]}}\\[6pt]
+      \textit{Salida de consola del simulador C++ (opción NRU)}\\[4pt]
+      \footnotesize\texttt{Guardar como: capturas/cap06\_consola.png}
+    \end{center}
+    \vspace{2.8cm}
+  \end{minipage}}
+  \caption{Salida de consola ASCII del simulador C++: tabla de evolución con
+           fila de accesos R/W y métricas (NRU con bits (R/M) y clases).}
+  \label{fig:cap06}
+\end{figure}
+
+% ----------------------------------------------------------
+\subsection{Comparativa de todos los algoritmos}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap07_comparativa.png}
+  \caption{Tabla comparativa de los 8 algoritmos: fallos, aciertos, tasa de
+           fallos, tasa de aciertos, llamadas al SO y tiempo de ejecución
+           medido con \texttt{performance.now()}.}
+  \label{fig:cap07}
+\end{figure}
+
+La siguiente tabla resume los resultados para la cadena indicada con 3 marcos.
+Completar con los valores exactos del simulador:
+
+\begin{center}
+\begin{tabular}{lrrrrl}
+  \toprule
+  \textbf{Algoritmo} & \textbf{Fallos} & \textbf{Aciertos}
+    & \textbf{T.\ Fallos} & \textbf{T.\ Aciertos} & \textbf{Observación} \\
+  \midrule
+  \rowcolor{c2bg!30}
+  Óptimo         & --- & --- & ---\% & ---\% & Cota mínima teórica \\
+  FIFO           & --- & --- & ---\% & ---\% & Riesgo anomalía Bélády \\
+  \rowcolor{c2bg!15}
+  LRU            & --- & --- & ---\% & ---\% & Mejor aprox.\ práctica \\
+  MFU            & --- & --- & ---\% & ---\% & Heurística contraintuitiva \\
+  LFU            & --- & --- & ---\% & ---\% & Penaliza baja frecuencia \\
+  \rowcolor{c2bg!15}
+  Reloj          & --- & --- & ---\% & ---\% & Aprox.\ eficiente de LRU \\
+  2\textsuperscript{a} Oport. & --- & --- & ---\% & ---\% & FIFO + bit R \\
+  \rowcolor{c1bg!30}
+  NRU            & --- & --- & ---\% & ---\% & Usa bits R/M de MMU \\
+  \bottomrule
+\end{tabular}
+\end{center}
+{\small\textit{Nota: Completar con los valores que muestra el simulador.}}
+
+% ----------------------------------------------------------
+\subsection{Conceptos de SO en la interfaz}
+% ----------------------------------------------------------
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1.0\textwidth]{capturas/cap08_conceptos_so_1.png}\\[0.5cm]
+  \includegraphics[width=1.0\textwidth]{capturas/cap08_conceptos_so_2.png}\\[0.5cm]
+  \includegraphics[width=1.0\textwidth]{capturas/cap08_conceptos_so_3.png}
+  \caption{Sección educativa del simulador HTML: conceptos de SO incluyendo
+           fallo de página, tabla de páginas, TLB, bits R/M, clases NRU,
+           llamadas al sistema detalladas y flujo completo de un page fault.}
+  \label{fig:cap08}
+\end{figure}
+
+% ============================================================
+\section{Análisis Comparativo}
+% ============================================================
+
+\begin{enumerate}[leftmargin=1.5cm]
+
+  \item \textbf{Óptimo vs.\ LRU:} El algoritmo Óptimo provee la cota inferior
+    de fallos, pero es irrealizable (requiere conocimiento futuro). LRU se
+    aproxima bien a él gracias al principio de localidad temporal.
+
+  \item \textbf{Reloj vs.\ LRU:} El algoritmo Reloj ofrece resultados similares
+    a LRU con menor sobrecarga ($O(1)$ vs.\ mantener el orden exacto de uso).
+    Es el algoritmo preferido en implementaciones reales de SO.
+
+  \item \textbf{FIFO y la anomalía de Bélády:} FIFO puede producir más fallos
+    al aumentar el número de marcos, porque no distingue entre páginas
+    frecuentemente usadas y raramente usadas.
+
+  \item \textbf{NRU y el costo del bit M:} Cuando la víctima tiene $M=1$
+    (clase C1 o C3), el SO debe escribirla al disco antes de liberarla
+    (\texttt{swap\_writepage()}), introduciendo latencia extra de milisegundos.
+    NRU minimiza esto al preferir páginas limpias (C0 o C2).
+
+  \item \textbf{Tiempo de ejecución:} Los algoritmos con estructuras simples
+    (FIFO, Reloj) tienen tiempos de ejecución menores que los que requieren
+    búsquedas (LFU, MFU, Óptimo). Esta diferencia se amplifica con cadenas
+    de referencia largas.
+
+  \item \textbf{MFU vs.\ LFU:} MFU puede comportarse peor que FIFO en
+    cadenas con acceso uniforme, ya que reemplaza páginas que siguen siendo
+    necesarias. LFU penaliza páginas de uso esporádico, siendo más adecuado
+    para cargas con localidad frecuencial.
+
+\end{enumerate}
+
+% ============================================================
+\section{Conclusiones}
+% ============================================================
+
+\begin{enumerate}[leftmargin=1.5cm]
+
+  \item El simulador implementado permite visualizar de forma precisa el
+    comportamiento de los ocho algoritmos de reemplazo de páginas, incluyendo
+    la evolución de los bits R/M de la MMU, la posición de la manecilla del
+    algoritmo Reloj y las clases NRU en cada paso de la simulación.
+
+  \item La interfaz HTML interactiva (\texttt{simulador.html}) elimina la
+    necesidad de compilar código: cualquier navegador moderno puede ejecutar
+    la simulación completa en JavaScript, con medición de tiempo de ejecución
+    mediante \texttt{performance.now()}.
+
+  \item La cadena de llamadas al sistema ante un fallo de página
+    (\texttt{do\_page\_fault} $\rightarrow$ \texttt{alloc\_page} $\rightarrow$
+    \texttt{swap\_readpage} $\rightarrow$ \texttt{set\_pte} $\rightarrow$
+    \texttt{update\_mmu\_cache}) evidencia que un simple fallo puede traducirse
+    en 3 a 7 llamadas al sistema y una operación de E/S de disco, con impacto
+    real de milisegundos en el rendimiento del proceso.
+
+  \item La interrupción de temporizador que resetea el bit R en NRU demuestra
+    cómo el hardware (timer) y el software (SO) cooperan para implementar
+    políticas de gestión de memoria eficientes sin modificar el hardware de
+    la MMU.
+
+  \item El algoritmo Reloj (Clock) representa el mejor balance entre
+    complejidad de implementación y calidad de la decisión de reemplazo,
+    razón por la cual es utilizado en la mayoría de los SO reales
+    (Linux usa una variante multinivel denominada \textit{Multi-Queue LRU}).
+
+\end{enumerate}
+
+% ============================================================
+\section*{Referencias}
+\addcontentsline{toc}{section}{Referencias}
+% ============================================================
+
+\begin{enumerate}[label={[\arabic*]}, leftmargin=1.5cm]
+
+  \item A.~S. Tanenbaum y H. Bos, \textit{Sistemas Operativos Modernos},
+    4.\textsuperscript{a} ed. Pearson, 2015. Cap.\ 3 (Gestión de Memoria).
+
+  \item A.~Silberschatz, P.~B. Galvin y G.~Gagne, \textit{Fundamentos de
+    Sistemas Operativos}, 10.\textsuperscript{a} ed.\ McGraw-Hill, 2021.
+    Caps.\ 9--10.
+
+  \item L.~Torvalds et al., \textit{Linux Kernel Source},
+    \texttt{arch/x86/mm/fault.c}, \texttt{mm/vmscan.c}.
+    \url{https://elixir.bootlin.com/linux/latest/source}
+
+  \item Intel Corporation, \textit{Intel 64 and IA-32 Architectures Software
+    Developer's Manual}, Vol.\ 3A, Cap.\ 4: Paging. 2024.
+
+  \item L.~Belady, ``A study of replacement algorithms for a virtual storage
+    computer,'' \textit{IBM Systems Journal}, vol.~5, no.~2,
+    pp.~78--101, 1966.
+
+  \item R.~L. Mattson, J.~Gecsei, D.~R. Slutz, e I.~L. Traiger, ``Evaluation
+    techniques for storage hierarchies,'' \textit{IBM Systems Journal},
+    vol.~9, no.~2, pp.~78--117, 1970.
+
+\end{enumerate}
+
+% ============================================================
+\appendix
+\section{Guía de compilación y uso}
+% ============================================================
+
+\begin{lstlisting}[style=bashstyle, caption={Compilación y ejecución}]
+# Desde la carpeta page_replacement/
+g++ -O2 -std=c++17 -o simulator.exe simulator.cpp
+
+# Ejecutar simulador en consola
+simulator.exe
+
+# Abrir interfaz HTML en el navegador
+start simulador.html
+\end{lstlisting}
+
+% ============================================================
+\section{Parámetros de las simulaciones}
+% ============================================================
+
+\begin{center}
+\begin{tabular}{lll}
+  \toprule
+  \textbf{Figura} & \textbf{Cadena de referencias} & \textbf{Marcos} \\
+  \midrule
+  \ref{fig:cap01} Formulario
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap02fifo} FIFO
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap02opt} Óptimo
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap02lru} LRU
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap02mfu} MFU
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap02lfu} LFU
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap03} NRU
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap04} Reloj
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap05} Segunda Oport.
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & 3 \\
+  \ref{fig:cap06} Consola C++
+    & \texttt{7 0 1 2 0 3 0 1 7} \ (opción 8 --- NRU) & 3 \\
+  \ref{fig:cap07} Comparativa
+    & \texttt{7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1} & Todos \\
+  \ref{fig:cap08} Conceptos SO
+    & (cualquier simulación, desplazar al fondo) & --- \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Captura 6 pendiente:} Una vez tomada, reemplazar el
+\verb|\fbox{...}| de la figura~\ref{fig:cap06} por:
+\begin{lstlisting}[language=TeX]
+\includegraphics[width=1.0\textwidth]{capturas/cap06_consola.png}
+\end{lstlisting}
+y recompilar con \texttt{pdflatex informe.tex} dos veces.
+
+\end{document}

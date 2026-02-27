@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de Reemplazo de Páginas — SO</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#2d3748;padding:20px}
+.container{max-width:1400px;margin:0 auto}
+
+/* Header */
+header{text-align:center;margin-bottom:24px}
+header h1{font-size:1.9rem;font-weight:800;color:#1a202c;margin-bottom:4px}
+header .subtitle{color:#718096;font-size:.9rem}
+
+/* Form */
+.form-card{background:#fff;border-radius:12px;padding:24px;
+  box-shadow:0 2px 8px rgba(0,0,0,.1);margin-bottom:24px}
+.form-card h2{font-size:1.1rem;font-weight:700;color:#2d3748;margin-bottom:16px;
+  border-bottom:2px solid #e2e8f0;padding-bottom:8px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:18px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:.82rem;font-weight:600;color:#4a5568}
+.form-group input,.form-group select{
+  border:1px solid #cbd5e0;border-radius:6px;padding:8px 10px;font-size:.88rem;
+  color:#2d3748;background:#fff;outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus{border-color:#4299e1;box-shadow:0 0 0 2px rgba(66,153,225,.2)}
+.form-group small{font-size:.73rem;color:#a0aec0}
+.form-group input[type=number]{max-width:120px}
+.btn-sim{display:inline-flex;align-items:center;gap:8px;
+  background:#3182ce;color:#fff;border:none;border-radius:8px;
+  padding:10px 28px;font-size:.95rem;font-weight:700;cursor:pointer;
+  transition:background .2s;margin-right:10px}
+.btn-sim:hover{background:#2b6cb0}
+.btn-clear{background:#e2e8f0;color:#4a5568;border:none;border-radius:8px;
+  padding:10px 20px;font-size:.9rem;cursor:pointer}
+.btn-clear:hover{background:#cbd5e0}
+
+/* Info bar */
+.infobar{background:#ebf8ff;border:1px solid #bee3f8;border-radius:8px;
+  padding:12px 18px;margin-bottom:20px;font-size:.85rem;color:#2b6cb0;
+  display:flex;flex-wrap:wrap;gap:14px}
+.infobar b{color:#1a365d}
+
+/* TOC */
+.toc{background:#fff;border-radius:8px;padding:14px 18px;
+  margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.toc h3{font-size:.88rem;font-weight:700;margin-bottom:8px;color:#4a5568}
+.toc a{color:#4299e1;text-decoration:none;font-size:.83rem;margin-right:12px}
+.toc a:hover{text-decoration:underline}
+
+/* Algorithm section */
+.algo-section{background:#fff;border-radius:12px;
+  box-shadow:0 1px 6px rgba(0,0,0,.08);padding:22px 24px;margin-bottom:24px}
+.algo-title{font-size:1.2rem;font-weight:700;color:#1a202c;
+  border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px}
+.algo-desc{font-size:.83rem;color:#4a5568;line-height:1.6;
+  background:#f7fafc;border-left:3px solid #4299e1;
+  padding:8px 12px;border-radius:0 6px 6px 0;margin-bottom:14px}
+
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:.77rem;
+  color:#4a5568;margin-bottom:12px}
+.leg-item{background:#f7fafc;border:1px solid #e2e8f0;
+  border-radius:4px;padding:3px 8px}
+.hand-leg{background:#fff9db;border-color:#f6e05e}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;margin-bottom:18px}
+.sim-table{border-collapse:collapse;font-family:'Courier New',monospace;
+  font-size:.8rem;white-space:nowrap}
+.sim-table th,.sim-table td{border:1px solid #e2e8f0;padding:5px 8px;
+  text-align:center;min-width:56px}
+.sim-table .lbl{background:#f7fafc;font-weight:600;text-align:right;
+  position:sticky;left:0;z-index:2;padding-right:10px;
+  min-width:96px;border-right:2px solid #cbd5e0;font-family:'Segoe UI',Arial,sans-serif;font-size:.8rem}
+.fh{background:#fed7d7;color:#9b2335;font-weight:700}
+.hh{background:#c6f6d5;color:#276749;font-weight:700}
+.rw{background:#fef3c7;color:#92400e;font-weight:700;font-size:.72rem}
+.fc{background:#fff}
+.chg{background:#fefcbf!important;border:2px solid #d69e2e!important}
+.hnd{background:#ebf8ff!important;border-left:3px solid #3182ce!important}
+.hand-row td{background:#fffff0;font-style:italic;font-size:.75rem;color:#975a16}
+.clock-row td{background:#e8f4fd;font-size:.8rem;color:#2b6cb0;font-weight:600}
+.hpos{color:#2b6cb0;font-weight:700}
+.status-row td{font-weight:700}
+.fc-cell{background:#fff5f5}
+.hc-cell{background:#f0fff4}
+.fbadge{background:#fc8181;color:#fff;padding:1px 6px;border-radius:4px;font-size:.78rem}
+.hbadge{background:#68d391;color:#fff;padding:1px 6px;border-radius:4px;font-size:.78rem}
+.ep{color:#a0aec0}
+.bi{font-size:.7rem;color:#718096;margin-left:1px}
+.har{color:#3182ce;font-size:.8rem;margin-right:2px;font-weight:700}
+.clock-ptr{color:#2b6cb0;font-weight:700;font-size:.9rem}
+.r0{color:#a0aec0}.r1{color:#2b6cb0;font-weight:700}
+.m0{color:#a0aec0}.m1{color:#c53030;font-weight:700}
+.cls{display:inline-block;font-size:.6rem;padding:0 3px;
+  border-radius:3px;margin-left:2px;font-weight:700;vertical-align:middle}
+.c0{background:#e2e8f0;color:#4a5568}
+.c1{background:#feebc8;color:#744210}
+.c2{background:#bee3f8;color:#2a4365}
+.c3{background:#fed7d7;color:#822727}
+
+/* Metrics */
+.metrics{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.mc{background:#f7fafc;border:1px solid #e2e8f0;border-radius:8px;
+  padding:10px 14px;min-width:130px}
+.ml{font-size:.72rem;color:#718096;margin-bottom:3px}
+.mv{font-size:1.2rem;font-weight:700;color:#1a202c}
+.mv.fault{color:#c53030}
+.mv.hit{color:#276749}
+
+/* Comparison table */
+.cmp-table{border-collapse:collapse;width:100%;margin-top:10px}
+.cmp-table th,.cmp-table td{border:1px solid #e2e8f0;padding:9px 14px;text-align:center}
+.cmp-table th{background:#2d3748;color:#fff;text-align:left}
+.cmp-table td:first-child{text-align:left;font-weight:600}
+.cmp-table tbody tr:nth-child(even){background:#f7fafc}
+.best-row{background:#c6f6d5!important;font-weight:700}
+.worst-row{background:#fed7d7!important}
+.note{font-size:.8rem;color:#718096;margin-top:10px;font-style:italic}
+
+/* OS Concepts */
+.os-section{margin-top:30px}
+.os-section .algo-title{font-size:1.3rem}
+.os-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.os-card{background:#f7fafc;border-radius:8px;padding:16px;border-left:4px solid #4299e1}
+.os-card.green{border-left-color:#48bb78}
+.os-card.orange{border-left-color:#ed8936}
+.os-card.red{border-left-color:#fc8181}
+.os-card.purple{border-left-color:#9f7aea}
+.os-card h3{font-size:.9rem;font-weight:700;color:#2b6cb0;margin-bottom:6px}
+.os-card p,.os-card code{font-size:.8rem;color:#4a5568;line-height:1.6}
+.os-card code{display:block;background:#e2e8f0;border-radius:4px;
+  padding:6px 8px;font-family:'Courier New',monospace;margin-top:6px;font-size:.75rem}
+.nru-tbl{border-collapse:collapse;font-size:.82em;width:100%;margin-top:6px}
+.nru-tbl th,.nru-tbl td{border:1px solid #cbd5e0;padding:3px 7px;text-align:center}
+.nru-tbl thead{background:#e2e8f0}
+
+/* Interrupt indicator */
+.reset-marker{background:#fef9c3;border:1px dashed #d69e2e;
+  font-size:.68rem;color:#92400e;padding:1px 3px;border-radius:3px;margin-left:2px}
+
+/* empty state */
+.empty-state{text-align:center;color:#a0aec0;padding:40px;font-size:.9rem}
+
+@media(max-width:700px){
+  body{padding:10px}
+  .algo-section{padding:14px}
+  .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>🖥️ Simulador de Reemplazo de Páginas</h1>
+  <p class="subtitle">Sistemas Operativos &mdash; Gestión de Memoria Virtual &mdash; Algoritmos FIFO · Óptimo · LRU · MFU · LFU · Reloj · Segunda Oportunidad · NRU</p>
+</header>
+
+<!-- ═══ FORM ═══ -->
+<div class="form-card">
+  <h2>⚙️ Parámetros de Simulación</h2>
+  <div class="form-grid">
+    <div class="form-group" style="grid-column:1/-1">
+      <label>Cadena de referencias (páginas separadas por espacio):</label>
+      <input type="text" id="refs" value="7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1"
+             placeholder="7 0 1 2 0 3 4 2 3 0 3 2 1 2 0 1 7 0 1">
+    </div>
+    <div class="form-group">
+      <label>Número de marcos (frames):</label>
+      <input type="number" id="frames" value="3" min="1" max="30">
+    </div>
+    <div class="form-group">
+      <label>Tipos de acceso (uno por referencia):</label>
+      <input type="text" id="accesses" placeholder="R R W R W R R W R R …  (vacío = todo lectura)">
+      <small>R = lectura → R=1, M sin cambio &nbsp;|&nbsp; W = escritura → R=1, M=1</small>
+    </div>
+    <div class="form-group">
+      <label>Reset bit R cada N referencias — NRU <em>(interrupción de temporizador)</em>:</label>
+      <input type="number" id="reset" value="4" min="1" max="100">
+      <small>Por defecto: 4</small>
+    </div>
+    <div class="form-group">
+      <label>Algoritmo a simular:</label>
+      <select id="algo">
+        <option value="all">Todos los algoritmos (comparativa)</option>
+        <option value="FIFO">FIFO</option>
+        <option value="Optimo">Óptimo</option>
+        <option value="LRU">LRU</option>
+        <option value="MFU">MFU</option>
+        <option value="LFU">LFU</option>
+        <option value="Reloj">Reloj (Clock)</option>
+        <option value="Segunda Oportunidad">Segunda Oportunidad</option>
+        <option value="NRU">NRU (bits R/M)</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn-sim" onclick="runSimulation()">▶ Simular</button>
+  <button class="btn-clear" onclick="clearResults()">✕ Limpiar</button>
+</div>
+
+<!-- ═══ RESULTS ═══ -->
+<div id="results">
+  <div class="empty-state">↑ Configure los parámetros y presione <b>Simular</b> para ver los resultados.</div>
+</div>
+
+<!-- ═══ OS CONCEPTS ═══ -->
+<div class="os-section algo-section">
+  <h2 class="algo-title">📚 Conceptos de Sistemas Operativos</h2>
+  <div class="os-grid">
+
+    <div class="os-card red">
+      <h3>⚡ Fallo de Página (Page Fault)</h3>
+      <p>Interrupción de hardware generada por la <b>MMU</b> cuando se accede a una página marcada como <em>no presente</em> en la tabla de páginas. El procesador guarda el contexto del proceso y transfiere control al <b>manejador de fallos</b> del SO (<code>do_page_fault()</code> en Linux, <code>INT 14</code> en x86).</p>
+    </div>
+
+    <div class="os-card" style="grid-column:1/-1">
+      <h3>📞 Llamadas al Sistema — System Calls en Reemplazo de Páginas</h3>
+      <p>Cuando ocurre un <b>fallo de página</b>, el hardware transfiere el control al kernel mediante una excepción (INT 14 en x86). A partir de ahí el SO ejecuta una cadena de llamadas al sistema:</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:10px">
+        <div style="background:#ebf8ff;border-radius:6px;padding:10px;border-left:3px solid #3182ce">
+          <b style="font-size:.82rem;color:#2b6cb0">1. do_page_fault() — Manejador de fallo</b>
+          <code style="margin-top:4px">/* Linux kernel — arch/x86/mm/fault.c */
+do_page_fault(struct pt_regs *regs,
+              unsigned long error_code);
+/* Determina: acceso inválido (SIGSEGV) vs
+   página ausente (cargar desde swap) */</code>
+        </div>
+        <div style="background:#f0fff4;border-radius:6px;padding:10px;border-left:3px solid #48bb78">
+          <b style="font-size:.82rem;color:#276749">2. mmap() / mmap2() — Mapeo de memoria</b>
+          <code style="margin-top:4px">void *mmap(void *addr, size_t length,
+           int prot, int flags,
+           int fd, off_t offset);
+/* Crea región virtual; las páginas se
+   cargan bajo demanda (lazy loading) */</code>
+        </div>
+        <div style="background:#fff5f5;border-radius:6px;padding:10px;border-left:3px solid #fc8181">
+          <b style="font-size:.82rem;color:#c53030">3. read() / write() — I/O de swap</b>
+          <code style="margin-top:4px">/* Cuando M=1 (dirty): escribe víctima */
+write(swap_fd, page_data, PAGE_SIZE);
+/* Carga nueva página desde disco */
+read(swap_fd, page_data, PAGE_SIZE);
+/* Latencia: ~1–10 ms (disco) vs ~100 ns (RAM) */</code>
+        </div>
+        <div style="background:#fffff0;border-radius:6px;padding:10px;border-left:3px solid #d69e2e">
+          <b style="font-size:.82rem;color:#975a16">4. brk() / sbrk() — Segmento de datos</b>
+          <code style="margin-top:4px">int brk(void *addr);
+void *sbrk(intptr_t increment);
+/* Extiende el heap del proceso.
+   malloc() lo usa internamente.
+   Cada extensión puede generar page faults */</code>
+        </div>
+        <div style="background:#faf5ff;border-radius:6px;padding:10px;border-left:3px solid #9f7aea">
+          <b style="font-size:.82rem;color:#6b46c1">5. mprotect() — Protección de páginas</b>
+          <code style="margin-top:4px">int mprotect(void *addr, size_t len,
+             int prot); /* PROT_READ | PROT_WRITE */
+/* Modifica permisos en la tabla de páginas.
+   Usado por Copy-on-Write (fork) y
+   recolector de basura (GC) */</code>
+        </div>
+        <div style="background:#ebf8ff;border-radius:6px;padding:10px;border-left:3px solid #4299e1">
+          <b style="font-size:.82rem;color:#2b6cb0">6. munmap() — Liberar región</b>
+          <code style="margin-top:4px">int munmap(void *addr, size_t length);
+/* Libera el mapeo y descarta páginas.
+   Si M=1 y es archivo: flush al disco.
+   Actualiza tabla de páginas + TLB flush
+   (invlpg en x86 o ASID en ARM) */</code>
+        </div>
+        <div style="background:#f0fff4;border-radius:6px;padding:10px;border-left:3px solid #48bb78">
+          <b style="font-size:.82rem;color:#276749">7. madvise() — Hint al kernel</b>
+          <code style="margin-top:4px">int madvise(void *addr, size_t length,
+            int advice);
+/* MADV_SEQUENTIAL → prefetch agresivo
+   MADV_RANDOM      → sin prefetch
+   MADV_DONTNEED    → liberar páginas
+   Guía al algoritmo de reemplazo del SO */</code>
+        </div>
+        <div style="background:#fff5f5;border-radius:6px;padding:10px;border-left:3px solid #fc8181">
+          <b style="font-size:.82rem;color:#c53030">8. Secuencia completa en un fallo</b>
+          <code style="margin-top:4px">MMU → excepción → do_page_fault()
+  → find_vma()          /* ¿dirección válida? */
+  → handle_pte_fault()  /* ¿swap / demand? */
+    → swap_readpage()   /* read() desde swap */
+    → alloc_page()      /* asignar marco */
+    → set_pte()         /* actualizar PTE */
+  → update_mmu_cache() /* invalidar TLB */
+← proceso reanuda en la instrucción fallida</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="os-card orange">
+      <h3>⏱️ Interrupción de Temporizador (Timer Interrupt)</h3>
+      <p>El SO usa una interrupción periódica del reloj del sistema para limpiar los bits <b>R</b> de todas las páginas en memoria. Esto evita que páginas antiguas acumulen R=1 indefinidamente.</p>
+      <p style="margin-top:6px"><b>NRU:</b> el reset ocurre cada <span id="reset-period-txt">4</span> referencias en esta simulación.</p>
+    </div>
+
+    <div class="os-card green">
+      <h3>📁 Tabla de Páginas y TLB</h3>
+      <p>El hardware usa una <b>tabla de páginas</b> (estructura del SO) para traducir direcciones virtuales a físicas. La <b>TLB</b> (Translation Lookaside Buffer) es una caché del procesador que acelera esta traducción.</p>
+      <p style="margin-top:5px">✅ <em>Acierto</em> = TLB hit → sin fallo<br>❌ <em>Fallo</em> = TLB miss + potencial page fault</p>
+    </div>
+
+    <div class="os-card purple">
+      <h3>💾 Recursos del Sistema</h3>
+      <p><b>Marcos (frames)</b>: unidades de memoria física RAM.<br>
+         <b>Páginas (pages)</b>: unidades del espacio de direcciones virtual.<br>
+         <b>Swap</b>: área en disco donde residen páginas expulsadas.<br>
+         El número de marcos disponibles determina la <em>presión de memoria</em>.</p>
+    </div>
+
+    <div class="os-card">
+      <h3>🗂️ Bits R y M (Dirty Bit)</h3>
+      <p><b>Bit R</b> (Referenced): puesto a 1 por la MMU en cualquier acceso. Reseteado periódicamente por el SO.<br>
+         <b>Bit M</b> (Modified/Dirty): puesto a 1 por la MMU en escrituras. Si M=1 al expulsar una página, el SO debe escribirla al disco antes de liberarla <em>(write-back)</em>, generando una llamada al sistema de I/O adicional.</p>
+    </div>
+
+    <div class="os-card orange">
+      <h3>🏷️ Clases NRU</h3>
+      <table class="nru-tbl">
+        <thead><tr><th>Clase</th><th>R</th><th>M</th><th>Significado</th><th>Prioridad</th></tr></thead>
+        <tbody>
+          <tr><td><span class="cls c0">C0</span></td><td>0</td><td>0</td><td>No usada, limpia</td><td>1ª (mejor víctima)</td></tr>
+          <tr><td><span class="cls c1">C1</span></td><td>0</td><td>1</td><td>No usada, sucia</td><td>2ª</td></tr>
+          <tr><td><span class="cls c2">C2</span></td><td>1</td><td>0</td><td>Usada, limpia</td><td>3ª</td></tr>
+          <tr><td><span class="cls c3">C3</span></td><td>1</td><td>1</td><td>Usada, sucia</td><td>4ª (peor víctima)</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:6px;font-size:.75rem">Lectura → R=1, M sin cambio ⟹ <b>(1/0)</b><br>Escritura → R=1, M=1 ⟹ <b>(1/1)</b></p>
+    </div>
+
+    <div class="os-card red">
+      <h3>🔄 Flujo Completo de un Fallo de Página</h3>
+      <code>Proceso accede a dir. virtual
+→ MMU busca en TLB
+→ TLB miss → consulta tabla de páginas
+→ Página ausente → Page Fault (INT 14)
+→ SO ejecuta manejador (do_page_fault)
+→ Selecciona víctima (algoritmo)
+→ [si M=1: escribe víctima al disco]
+→ Carga página solicitada desde swap
+→ Actualiza tabla de páginas + TLB
+→ Reanuda proceso en la instrucción fallida</code>
+    </div>
+
+    <div class="os-card green">
+      <h3>🕐 Algoritmo de Reloj (Clock)</h3>
+      <p>El puntero (manecilla) recorre los marcos en círculo. Al necesitar reemplazar:<br>
+         • Si bit R=1 → limpia R=0, avanza<br>
+         • Si bit R=0 → <b>reemplaza</b> esta página<br>
+         La manecilla siempre apunta al <em>próximo marco candidato</em>. Es una aproximación eficiente de LRU sin ordenar la lista.</p>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function inFrames(frames, page){ return frames.indexOf(page) !== -1; }
+function emptySlot(frames){ return frames.indexOf(-1); }
+function nruClass(R, M){ return R * 2 + M; }
+
+const ALGO_DESC = {
+  'FIFO': 'Reemplaza la página que lleva <b>más tiempo</b> en memoria (la más antigua). Implementado con una cola FIFO. Simple pero puede sufrir la <b>anomalía de Bélády</b>.',
+  'Óptimo': 'Reemplaza la página cuyo <b>próximo uso</b> ocurrirá más tarde en el futuro. Óptimo teórico — requiere conocimiento previo de la cadena; sirve como <em>cota inferior de fallos</em>.',
+  'LRU': 'Reemplaza la página <b>menos recientemente usada</b>. Aproximación práctica del óptimo. Implementado con lista de orden de uso reciente.',
+  'MFU': 'Reemplaza la página <b>más frecuentemente usada</b>. Heurística que asume que páginas muy referenciadas ya no serán necesarias.',
+  'LFU': 'Reemplaza la página <b>menos frecuentemente usada</b>. Penaliza páginas raramente accedidas.',
+  'Reloj': 'Variante circular de FIFO con <b>bit de referencia [b]</b>. La manecilla avanza dando segunda oportunidad (limpia bit R) antes de reemplazar. Aproximación eficiente de LRU.',
+  'Segunda Oportunidad': 'FIFO mejorado: si el bit R=1 al inspeccionar, se limpia a 0 y la página se mueve al final de la cola (<b>segunda oportunidad</b>). Solo reemplaza si R=0.',
+  'NRU': 'Clasifica páginas en <b>4 clases</b> según bits R (referencia) y M (modificación). Reemplaza de la clase más baja. El bit R se resetea periódicamente por <em>interrupción de temporizador</em>.'
+};
+
+// ═══════════════════════════════════════════════════════
+//  ALGORITHM IMPLEMENTATIONS
+// ═══════════════════════════════════════════════════════
+
+function mkResult(name, hasBits, hasHand, isNRU){
+  return { name, faults:0, hits:0, history:[], faultHist:[], bitsHist:[], handHist:[],
+           hasBits, hasHand, isNRU };
+}
+function pushBits(res, numFrames, customBits){
+  res.bitsHist.push(customBits || Array.from({length:numFrames}, ()=>({R:0,M:0})));
+}
+
+// --- FIFO ---
+function simulateFIFO(refs, numFrames, writes){
+  const res = mkResult('FIFO', false, false, false);
+  let frames = Array(numFrames).fill(-1), queue = [];
+  for(const page of refs){
+    const hit = inFrames(frames, page);
+    if(hit){ res.hits++; res.faultHist.push(false); }
+    else{
+      res.faults++; res.faultHist.push(true);
+      const es = emptySlot(frames);
+      if(es !== -1){ frames[es]=page; queue.push(page); }
+      else{
+        const v=queue.shift();
+        frames[frames.indexOf(v)]=page;
+        queue.push(page);
+      }
+    }
+    res.history.push([...frames]); pushBits(res,numFrames); res.handHist.push(-1);
+  }
+  return res;
+}
+
+// --- Óptimo ---
+function simulateOptimo(refs, numFrames, writes){
+  const res = mkResult('Óptimo', false, false, false);
+  let frames = Array(numFrames).fill(-1), arrival = [];
+  for(let i=0; i<refs.length; i++){
+    const page = refs[i];
+    const hit = inFrames(frames, page);
+    if(hit){ res.hits++; res.faultHist.push(false); }
+    else{
+      res.faults++; res.faultHist.push(true);
+      const es = emptySlot(frames);
+      if(es !== -1){ frames[es]=page; arrival.push(page); }
+      else{
+        const nxt = frames.map(f=>{
+          for(let j=i+1;j<refs.length;j++) if(refs[j]===f) return j;
+          return Infinity;
+        });
+        const mx = Math.max(...nxt);
+        let vi = -1;
+        for(const a of arrival){
+          const k=frames.indexOf(a);
+          if(k!==-1 && nxt[k]===mx && vi===-1){ vi=k; break; }
+        }
+        const vp=frames[vi];
+        arrival.splice(arrival.indexOf(vp),1);
+        frames[vi]=page; arrival.push(page);
+      }
+    }
+    res.history.push([...frames]); pushBits(res,numFrames); res.handHist.push(-1);
+  }
+  return res;
+}
+
+// --- LRU ---
+function simulateLRU(refs, numFrames, writes){
+  const res = mkResult('LRU', false, false, false);
+  let frames = Array(numFrames).fill(-1), order = [];
+  for(const page of refs){
+    const hit = inFrames(frames, page);
+    if(hit){
+      res.hits++; res.faultHist.push(false);
+      order.splice(order.indexOf(page),1); order.unshift(page);
+    } else{
+      res.faults++; res.faultHist.push(true);
+      const es = emptySlot(frames);
+      if(es !== -1){ frames[es]=page; }
+      else{
+        const v=order.pop();
+        frames[frames.indexOf(v)]=page;
+      }
+      order.unshift(page);
+    }
+    res.history.push([...frames]); pushBits(res,numFrames); res.handHist.push(-1);
+  }
+  return res;
+}
+
+// --- MFU ---
+function simulateMFU(refs, numFrames, writes){
+  const res = mkResult('MFU', false, false, false);
+  let frames=Array(numFrames).fill(-1), freq={}, arrival=[];
+  for(const page of refs){
+    const hit=inFrames(frames, page);
+    freq[page]=(freq[page]||0)+1;
+    if(hit){ res.hits++; res.faultHist.push(false); }
+    else{
+      res.faults++; res.faultHist.push(true);
+      const es=emptySlot(frames);
+      if(es !== -1){ frames[es]=page; arrival.push(page); }
+      else{
+        const mxf=Math.max(...arrival.map(a=>freq[a]));
+        const v=arrival.find(a=>freq[a]===mxf);
+        frames[frames.indexOf(v)]=page;
+        arrival.splice(arrival.indexOf(v),1);
+        delete freq[v]; arrival.push(page);
+      }
+    }
+    res.history.push([...frames]); pushBits(res,numFrames); res.handHist.push(-1);
+  }
+  return res;
+}
+
+// --- LFU ---
+function simulateLFU(refs, numFrames, writes){
+  const res = mkResult('LFU', false, false, false);
+  let frames=Array(numFrames).fill(-1), freq={}, arrival=[];
+  for(const page of refs){
+    const hit=inFrames(frames, page);
+    freq[page]=(freq[page]||0)+1;
+    if(hit){ res.hits++; res.faultHist.push(false); }
+    else{
+      res.faults++; res.faultHist.push(true);
+      const es=emptySlot(frames);
+      if(es !== -1){ frames[es]=page; arrival.push(page); }
+      else{
+        const mnf=Math.min(...arrival.map(a=>freq[a]));
+        const v=arrival.find(a=>freq[a]===mnf);
+        frames[frames.indexOf(v)]=page;
+        arrival.splice(arrival.indexOf(v),1);
+        delete freq[v]; arrival.push(page);
+      }
+    }
+    res.history.push([...frames]); pushBits(res,numFrames); res.handHist.push(-1);
+  }
+  return res;
+}
+
+// --- Reloj (Clock) ---
+function simulateReloj(refs, numFrames, writes){
+  const res = mkResult('Reloj', true, true, false);
+  let frames=Array(numFrames).fill(-1);
+  let rb=Array(numFrames).fill(0);
+  let hand=0, filled=0;
+  for(const page of refs){
+    let hit=false;
+    for(let k=0;k<numFrames;k++) if(frames[k]===page){ hit=true; rb[k]=1; break; }
+    if(hit){ res.hits++; res.faultHist.push(false); }
+    else{
+      res.faults++; res.faultHist.push(true);
+      if(filled < numFrames){
+        frames[hand]=page; rb[hand]=1;
+        hand=(hand+1)%numFrames; filled++;
+      } else{
+        while(rb[hand]===1){ rb[hand]=0; hand=(hand+1)%numFrames; }
+        frames[hand]=page; rb[hand]=1;
+        hand=(hand+1)%numFrames;
+      }
+    }
+    res.history.push([...frames]);
+    res.handHist.push(hand);
+    res.bitsHist.push(frames.map((f,k)=> f!==-1 ? {R:rb[k],M:0} : {R:0,M:0}));
+  }
+  return res;
+}
+
+// --- Segunda Oportunidad ---
+function simulateSegundaOportunidad(refs, numFrames, writes){
+  const res = mkResult('Segunda Oportunidad', true, true, false);
+  let dq=[];
+  for(const page of refs){
+    let hit=false;
+    for(const p of dq) if(p.page===page){ hit=true; p.ref=1; break; }
+    if(hit){ res.hits++; res.faultHist.push(false); }
+    else{
+      res.faults++; res.faultHist.push(true);
+      if(dq.length < numFrames){ dq.push({page,ref:1}); }
+      else{
+        while(dq[0].ref===1){ const fr=dq.shift(); fr.ref=0; dq.push(fr); }
+        dq.shift(); dq.push({page,ref:1});
+      }
+    }
+    const frames=Array(numFrames).fill(-1);
+    const bits=Array.from({length:numFrames},()=>({R:0,M:0}));
+    for(let k=0;k<dq.length;k++){ frames[k]=dq[k].page; bits[k]={R:dq[k].ref,M:0}; }
+    res.history.push(frames); res.bitsHist.push(bits); res.handHist.push(0);
+  }
+  return res;
+}
+
+// --- NRU ---
+function simulateNRU(refs, numFrames, writes, resetPeriod){
+  const res = mkResult('NRU', true, false, true);
+  let frames=Array(numFrames).fill(-1);
+  let R=Array(numFrames).fill(0), M=Array(numFrames).fill(0);
+  let arrival=[], refCnt=0;
+  // track which step triggers a reset (for visual indicator)
+  res.resetSteps=[];
+  for(let i=0;i<refs.length;i++){
+    const page=refs[i];
+    const isWrite=(writes[i]||false);
+    if(refCnt>0 && refCnt%resetPeriod===0){
+      for(let k=0;k<numFrames;k++) R[k]=0;
+      res.resetSteps.push(i);
+    }
+    refCnt++;
+    let hit=false;
+    for(let k=0;k<numFrames;k++){
+      if(frames[k]===page){ hit=true; R[k]=1; if(isWrite) M[k]=1; break; }
+    }
+    if(hit){ res.hits++; res.faultHist.push(false); }
+    else{
+      res.faults++; res.faultHist.push(true);
+      const es=emptySlot(frames);
+      if(es !== -1){
+        frames[es]=page; R[es]=1; M[es]=isWrite?1:0; arrival.push(es);
+      } else{
+        let vi=-1;
+        for(let cls=0;cls<=3&&vi===-1;cls++){
+          const tr=cls>=2?1:0, tm=(cls===1||cls===3)?1:0;
+          for(const a of arrival) if(R[a]===tr&&M[a]===tm){ vi=a; break; }
+        }
+        frames[vi]=page; R[vi]=1; M[vi]=isWrite?1:0;
+        arrival.splice(arrival.indexOf(vi),1); arrival.push(vi);
+      }
+    }
+    res.history.push([...frames]);
+    res.handHist.push(-1);
+    res.bitsHist.push(Array.from({length:numFrames},(_,k)=>({R:R[k],M:M[k]})));
+  }
+  return res;
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDERING
+// ═══════════════════════════════════════════════════════
+function renderResult(result, refs, writes){
+  const {name, faults, hits, history, faultHist, bitsHist, handHist,
+         hasBits, hasHand, isNRU} = result;
+  const n=refs.length;
+  const numFrames=history[0]?.length||0;
+  const tot=faults+hits;
+  const fr=tot>0?(100*faults/tot).toFixed(1):'0.0';
+  const hr=tot>0?(100*hits/tot).toFixed(1):'0.0';
+  const resetSteps = result.resetSteps || [];
+
+  let h = `<section class="algo-section" id="sec-${name}">`;
+  h += `<h2 class="algo-title">${name}</h2>`;
+  h += `<p class="algo-desc">${ALGO_DESC[name]||''}</p>`;
+
+  // Legend
+  if(hasBits){
+    h += `<div class="legend">`;
+    if(isNRU){
+      h += `<span class="leg-item"><b>(R/M)</b>: bits por marco &mdash; `+
+           `Lectura&rarr;<span class="cls c2">(1/0)</span> &nbsp; `+
+           `Escritura&rarr;<span class="cls c3">(1/1)</span> &nbsp; `+
+           `Clases: <span class="cls c0">C0=(0/0)</span> `+
+           `<span class="cls c1">C1=(0/1)</span> `+
+           `<span class="cls c2">C2=(1/0)</span> `+
+           `<span class="cls c3">C3=(1/1)</span></span>`;
+      h += `<span class="leg-item" style="background:#fef9c3;border-color:#d69e2e">⚡ Reset R = interrupción de temporizador</span>`;
+    } else {
+      h += `<span class="leg-item"><b>[b]</b>: bit de referencia &mdash; `+
+           `<span class="r0">[0]</span>=no usado &nbsp; <span class="r1">[1]</span>=usado</span>`;
+      if(hasHand){
+        const nm=name==='Reloj'?'manecilla del reloj':'frente de cola';
+        h += `<span class="leg-item hand-leg">&#9658; = posición de la ${nm}</span>`;
+      }
+    }
+    h += `</div>`;
+  }
+
+  // Table
+  h += `<div class="tbl-wrap"><table class="sim-table"><thead><tr>`;
+  h += `<th class="lbl">Ref. / Tipo</th>`;
+  for(let i=0;i<n;i++){
+    const isW=writes[i]||false;
+    const cls=faultHist[i]?'fh':'hh';
+    h += `<th class="${cls}" title="${isW?'Escritura':'Lectura'}">${refs[i]}<br>`+
+         `<small style="font-weight:normal;font-size:.7rem">${isW?'W':'R'}</small></th>`;
+  }
+  h += `</tr></thead><tbody>`;
+
+  // Frame rows
+  for(let f=0;f<numFrames;f++){
+    h += `<tr><td class="lbl">Marco M[${f}]</td>`;
+    for(let i=0;i<n;i++){
+      const pg=history[i][f];
+      const bs=bitsHist[i][f]||{R:0,M:0};
+      const changed=faultHist[i]&&(i===0?pg!==-1:pg!==history[i-1][f]);
+      const isHand=hasHand&&handHist[i]===f;
+      let cls='fc';
+      if(changed) cls+=' chg';
+      if(isHand) cls+=' hnd';
+      const isReset=resetSteps.includes(i);
+      h += `<td class="${cls}"`;
+      if(isNRU&&pg!==-1) h+=` title="Clase NRU: C${nruClass(bs.R,bs.M)}"`;
+      h += `>`;
+      if(pg===-1){
+        h += `<span class="ep">—</span>`;
+      } else {
+        if(isHand) h += `<span class="har">&#9658;</span>`;
+        h += pg;
+        if(hasBits){
+          if(isNRU){
+            h += `<span class="bi">(<span class="r${bs.R}">${bs.R}</span>`+
+                 `/<span class="m${bs.M}">${bs.M}</span>)</span>`;
+            h += `<span class="cls c${nruClass(bs.R,bs.M)}">C${nruClass(bs.R,bs.M)}</span>`;
+          } else {
+            h += `<span class="bi">[<span class="r${bs.R}">${bs.R}</span>]</span>`;
+          }
+        }
+      }
+      h += `</td>`;
+    }
+    h += `</tr>`;
+  }
+
+  // Clock/Hand row — separate row at the bottom showing frame index the clock points to
+  if(hasHand){
+    const lbl=name==='Reloj'?'🕐 Reloj (siguiente)':'&#8250; Frente cola';
+    h += `<tr class="clock-row"><td class="lbl">${lbl}</td>`;
+    for(let i=0;i<n;i++){
+      const hv=handHist[i];
+      if(hv>=0){
+        h += `<td class="hpos"><span class="clock-ptr">&#9658;M[${hv}]</span></td>`;
+      } else {
+        h += `<td>-</td>`;
+      }
+    }
+    h += `</tr>`;
+  }
+
+  // NRU reset indicator row
+  if(isNRU && resetSteps.length>0){
+    h += `<tr><td class="lbl" style="font-size:.72rem;color:#92400e">⚡ Reset R</td>`;
+    for(let i=0;i<n;i++){
+      if(resetSteps.includes(i)){
+        h += `<td style="background:#fef9c3"><span class="reset-marker">RST</span></td>`;
+      } else {
+        h += `<td></td>`;
+      }
+    }
+    h += `</tr>`;
+  }
+
+  // F / H row
+  h += `<tr class="status-row"><td class="lbl">F = Fallo / H = Acierto</td>`;
+  for(let i=0;i<n;i++){
+    if(faultHist[i]){
+      h += `<td class="fc-cell"><span class="fbadge">F</span></td>`;
+    } else {
+      h += `<td class="hc-cell"><span class="hbadge">H</span></td>`;
+    }
+  }
+  h += `</tr></tbody></table></div>`;
+
+  // Metrics
+  h += `<div class="metrics">
+    <div class="mc"><div class="ml">Fallos de página (interrupciones)</div><div class="mv fault">${faults}</div></div>
+    <div class="mc"><div class="ml">Aciertos (TLB/cache hit)</div><div class="mv hit">${hits}</div></div>
+    <div class="mc"><div class="ml">Tasa de fallos</div><div class="mv">${fr}%</div></div>
+    <div class="mc"><div class="ml">Tasa de aciertos</div><div class="mv">${hr}%</div></div>
+    <div class="mc"><div class="ml">Llamadas al SO (do_page_fault)</div><div class="mv fault">${faults}</div></div>
+    <div class="mc"><div class="ml">Total referencias</div><div class="mv">${n}</div></div>
+    <div class="mc"><div class="ml">Tiempo de ejecución</div><div class="mv">${result.timeMs!==undefined?result.timeMs.toFixed(4)+' ms':'—'}</div></div>
+  </div>`;
+
+  h += `</section>`;
+  return h;
+}
+
+function renderComparison(results){
+  if(results.length<2) return '';
+  const minF=Math.min(...results.map(r=>r.faults));
+  const maxF=Math.max(...results.map(r=>r.faults));
+  let h=`<section class="algo-section" id="sec-comparativa">`;
+  h+=`<h2 class="algo-title">📊 Comparativa de todos los algoritmos</h2>`;
+  h+=`<div class="tbl-wrap"><table class="cmp-table">`;
+  // Also find best/worst time for highlighting
+  const minT=Math.min(...results.map(r=>r.timeMs||Infinity));
+  h+=`<thead><tr><th>Algoritmo</th><th>Fallos</th><th>Aciertos</th>`+
+     `<th>Tasa Fallos</th><th>Tasa Aciertos</th><th>Llamadas al SO</th><th>Tiempo (ms)</th></tr></thead><tbody>`;
+  for(const r of results){
+    const tot=r.faults+r.hits;
+    const fr=tot>0?(100*r.faults/tot).toFixed(1):'0.0';
+    const hr=tot>0?(100*r.hits/tot).toFixed(1):'0.0';
+    const tStr=r.timeMs!==undefined?r.timeMs.toFixed(4):'—';
+    let cls='';
+    if(r.faults===minF) cls='best-row';
+    else if(r.faults===maxF && minF!==maxF) cls='worst-row';
+    h+=`<tr class="${cls}"><td>${r.name}</td><td>${r.faults}</td><td>${r.hits}</td>`+
+       `<td>${fr}%</td><td>${hr}%</td><td>${r.faults}</td><td>${tStr}</td></tr>`;
+  }
+  h+=`</tbody></table></div>`;
+  h+=`<p class="note"><span style="background:#c6f6d5;padding:1px 6px;border-radius:3px;font-weight:700">Verde</span> = menos fallos (mejor) &nbsp; <span style="background:#fed7d7;padding:1px 6px;border-radius:3px">Rojo</span> = más fallos (peor).</p>`;
+  h+=`</section>`;
+  return h;
+}
+
+function renderTOC(results){
+  let h=`<nav class="toc"><h3>Índice de algoritmos:</h3>`;
+  for(const r of results)
+    h+=`<a href="#sec-${r.name}">${r.name}</a>`;
+  if(results.length>1) h+=`<a href="#sec-comparativa">Comparativa</a>`;
+  h+=`</nav>`;
+  return h;
+}
+
+// ═══════════════════════════════════════════════════════
+//  MAIN ENTRY
+// ═══════════════════════════════════════════════════════
+function runSimulation(){
+  const refsStr = document.getElementById('refs').value.trim();
+  const numFrames = parseInt(document.getElementById('frames').value)||3;
+  const accStr = document.getElementById('accesses').value.trim();
+  const resetPeriod = parseInt(document.getElementById('reset').value)||4;
+  const algoSel = document.getElementById('algo').value;
+
+  if(!refsStr){ alert('Ingrese la cadena de referencias.'); return; }
+
+  const refs = refsStr.split(/\s+/).map(Number).filter(n=>!isNaN(n));
+  if(refs.length===0){ alert('Cadena de referencias inválida.'); return; }
+
+  // Parse access types
+  const accTokens = accStr ? accStr.split(/\s+/) : [];
+  const writes = refs.map((_,i)=> accTokens[i] ? (accTokens[i].toUpperCase()==='W') : false);
+
+  // Update reset period indicator in OS concepts
+  const rptEl=document.getElementById('reset-period-txt');
+  if(rptEl) rptEl.textContent=resetPeriod;
+
+  // Count stats
+  const nw=writes.filter(Boolean).length;
+  const nr=refs.length-nw;
+
+  // Run algorithms
+  const allAlgos = {
+    'FIFO': simulateFIFO,
+    'Óptimo': simulateOptimo,
+    'LRU': simulateLRU,
+    'MFU': simulateMFU,
+    'LFU': simulateLFU,
+    'Reloj': simulateReloj,
+    'Segunda Oportunidad': simulateSegundaOportunidad,
+    'NRU': (r,nf,w)=>simulateNRU(r,nf,w,resetPeriod)
+  };
+
+  // Map select value to algo key
+  const selMap = {
+    'FIFO':'FIFO','Optimo':'Óptimo','LRU':'LRU','MFU':'MFU','LFU':'LFU',
+    'Reloj':'Reloj','Segunda Oportunidad':'Segunda Oportunidad','NRU':'NRU'
+  };
+
+  let toRun = [];
+  if(algoSel==='all'){
+    toRun=Object.keys(allAlgos);
+  } else {
+    const key=selMap[algoSel]||algoSel;
+    if(allAlgos[key]) toRun=[key];
+    else { alert('Algoritmo no reconocido'); return; }
+  }
+
+  const results=toRun.map(k=>{
+    const t0=performance.now();
+    const r=allAlgos[k](refs,numFrames,writes);
+    r.timeMs=performance.now()-t0;
+    return r;
+  });
+
+  // Build output HTML
+  let out='';
+
+  // Info bar
+  out+=`<div class="infobar">
+    <span><b>Cadena:</b> ${refs.join(' ')} (${refs.length} refs)</span>
+    <span><b>Marcos:</b> ${numFrames}</span>
+    <span><b>Lecturas:</b> ${nr} &nbsp; <b>Escrituras:</b> ${nw}</span>
+    <span><b>Reset R (NRU):</b> cada ${resetPeriod} refs &nbsp;(interrupción de temporizador)</span>
+  </div>`;
+
+  // TOC if multiple
+  if(results.length>1) out+=renderTOC(results);
+
+  // Individual results
+  for(const r of results) out+=renderResult(r,refs,writes);
+
+  // Comparison table
+  if(results.length>1) out+=renderComparison(results);
+
+  document.getElementById('results').innerHTML=out;
+
+  // Scroll to results
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function clearResults(){
+  document.getElementById('results').innerHTML=
+    '<div class="empty-state">↑ Configure los parámetros y presione <b>Simular</b> para ver los resultados.</div>';
+}
+</script>
+</body>
+</html>
